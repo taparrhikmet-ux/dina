@@ -1,0 +1,6 @@
+{
+  "name": "Dinatek ERP",
+  "description": "Algerian Commercial, POS, Inventory, Distribution, Services & Production ERP",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

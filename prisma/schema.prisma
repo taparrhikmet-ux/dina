@@ -1,0 +1,412 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model CompanySettings {
+  id              Int     @id @default(1)
+  name            String
+  tradeName       String
+  legalForm       String  @default("SARL")
+  activity        String
+  address         String
+  wilaya          String  @default("16 - Alger")
+  phone           String
+  email           String
+  website         String  @default("")
+  nif             String
+  nis             String
+  rc              String
+  ai              String
+  rib             String
+  tin             String  @default("")
+  capitalSocial   Float   @default(1000000)
+  defaultTvaRate  Float   @default(19)
+  timbreEnabled   Boolean @default(true)
+  currency        String  @default("DA")
+  plan            String  @default("FULL")
+  trialDaysLeft   Int     @default(14)
+  invoiceFooter   String  @default("Arrêté la présente facture à la somme de :")
+  ticketFooter    String  @default("Merci pour votre visite !")
+  updatedAt       DateTime @updatedAt
+}
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  nameAr   String    @default("")
+  color    String    @default("#3b82f6")
+  articles Article[]
+}
+
+model Unit {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  symbol   String
+  articles Article[]
+}
+
+model Article {
+  id                  Int             @id @default(autoincrement())
+  designation         String
+  designationAr       String          @default("")
+  reference           String          @unique
+  barcode             String          @default("")
+  categoryId          Int?
+  category            Category?       @relation(fields: [categoryId], references: [id])
+  unitId              Int?
+  unit                Unit?           @relation(fields: [unitId], references: [id])
+  unitsPerCarton      Int             @default(1)
+  cartonsPerPalette   Int             @default(1)
+  purchasePrice       Float           @default(0)
+  cump                Float           @default(0)
+  salePrice           Float           @default(0)
+  semiWholesalePrice  Float           @default(0)
+  wholesalePrice      Float           @default(0)
+  superWholesalePrice Float           @default(0)
+  tvaRate             Float           @default(19)
+  stock               Float           @default(0)
+  minStock            Float           @default(5)
+  lotNumber           String          @default("")
+  expiryDate          String          @default("")
+  isFavorite          Boolean         @default(false)
+  active              Boolean         @default(true)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  saleItems           SaleItem[]
+  purchaseItems       PurchaseItem[]
+  documentItems       DocumentItem[]
+  stockMovements      StockMovement[]
+}
+
+model Customer {
+  id            Int        @id @default(autoincrement())
+  code          String     @unique
+  name          String
+  phone         String     @default("")
+  email         String     @default("")
+  address       String     @default("")
+  wilaya        String     @default("16 - Alger")
+  nif           String     @default("")
+  nis           String     @default("")
+  rc            String     @default("")
+  ai            String     @default("")
+  rib           String     @default("")
+  tin           String     @default("")
+  priceTier     String     @default("Détail")
+  initialDebt   Float      @default(0)
+  currentDebt   Float      @default(0)
+  advanceBalance Float     @default(0)
+  isDefault     Boolean    @default(false)
+  createdAt     DateTime   @default(now())
+  sales         Sale[]
+  documents     Document[]
+}
+
+model Supplier {
+  id            Int        @id @default(autoincrement())
+  code          String     @unique
+  name          String
+  phone         String     @default("")
+  email         String     @default("")
+  address       String     @default("")
+  wilaya        String     @default("16 - Alger")
+  nif           String     @default("")
+  nis           String     @default("")
+  rc            String     @default("")
+  ai            String     @default("")
+  rib           String     @default("")
+  tin           String     @default("")
+  initialDebt   Float      @default(0)
+  currentDebt   Float      @default(0)
+  advanceBalance Float     @default(0)
+  createdAt     DateTime   @default(now())
+  purchases     Purchase[]
+}
+
+model Sale {
+  id            Int        @id @default(autoincrement())
+  reference     String     @unique
+  customerId    Int?
+  customer      Customer?  @relation(fields: [customerId], references: [id])
+  customerName  String     @default("Client Comptoir")
+  subtotalHT    Float      @default(0)
+  discountTotal Float      @default(0)
+  tvaTotal      Float      @default(0)
+  timbreFiscal  Float      @default(0)
+  totalTTC      Float      @default(0)
+  paidAmount    Float      @default(0)
+  changeAmount  Float      @default(0)
+  paymentMethod String     @default("Espèces")
+  status        String     @default("Payée")
+  notes         String     @default("")
+  cashier       String     @default("Admin")
+  createdAt     DateTime   @default(now())
+  items         SaleItem[]
+}
+
+model SaleItem {
+  id          Int      @id @default(autoincrement())
+  saleId      Int
+  sale        Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  articleId   Int?
+  article     Article? @relation(fields: [articleId], references: [id])
+  designation String
+  reference   String
+  quantity    Float
+  unitPrice   Float
+  discount    Float    @default(0)
+  tvaRate     Float    @default(19)
+  isGift      Boolean  @default(false)
+  totalHT     Float
+  totalTTC    Float
+}
+
+model Purchase {
+  id            Int            @id @default(autoincrement())
+  reference     String         @unique
+  supplierId    Int?
+  supplier      Supplier?      @relation(fields: [supplierId], references: [id])
+  supplierName  String
+  subtotalHT    Float          @default(0)
+  tvaTotal      Float          @default(0)
+  timbreFiscal  Float          @default(0)
+  totalTTC      Float          @default(0)
+  paidAmount    Float          @default(0)
+  paymentMethod String         @default("Virement")
+  status        String         @default("Reçue")
+  notes         String         @default("")
+  createdAt     DateTime       @default(now())
+  items         PurchaseItem[]
+}
+
+model PurchaseItem {
+  id          Int      @id @default(autoincrement())
+  purchaseId  Int
+  purchase    Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  articleId   Int?
+  article     Article? @relation(fields: [articleId], references: [id])
+  designation String
+  reference   String
+  quantity    Float
+  unitCost    Float
+  tvaRate     Float    @default(19)
+  totalHT     Float
+  totalTTC    Float
+}
+
+model Document {
+  id            Int            @id @default(autoincrement())
+  reference     String         @unique
+  type          String
+  customerId    Int?
+  customer      Customer?      @relation(fields: [customerId], references: [id])
+  customerName  String
+  subtotalHT    Float          @default(0)
+  discountTotal Float          @default(0)
+  tvaTotal      Float          @default(0)
+  timbreFiscal  Float          @default(0)
+  totalTTC      Float          @default(0)
+  paymentMethod String         @default("Virement")
+  status        String         @default("Brouillon")
+  dueDate       String         @default("")
+  notes         String         @default("")
+  convertedFrom String         @default("")
+  createdAt     DateTime       @default(now())
+  items         DocumentItem[]
+}
+
+model DocumentItem {
+  id          Int      @id @default(autoincrement())
+  documentId  Int
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  articleId   Int?
+  article     Article? @relation(fields: [articleId], references: [id])
+  designation String
+  reference   String
+  quantity    Float
+  unitPrice   Float
+  discount    Float    @default(0)
+  tvaRate     Float    @default(19)
+  totalHT     Float
+  totalTTC    Float
+}
+
+model StockMovement {
+  id            Int      @id @default(autoincrement())
+  articleId     Int
+  article       Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  type          String
+  quantity      Float
+  previousStock Float
+  newStock      Float
+  unitCost      Float    @default(0)
+  reference     String   @default("")
+  reason        String   @default("")
+  warehouseName String   @default("Entrepôt Principal Alger")
+  createdAt     DateTime @default(now())
+}
+
+model CashRegister {
+  id           Int               @id @default(autoincrement())
+  name         String
+  method       String            @unique
+  balance      Float             @default(0)
+  isDefault    Boolean           @default(false)
+  transactions CashTransaction[]
+}
+
+model CashTransaction {
+  id             Int          @id @default(autoincrement())
+  registerId     Int
+  register       CashRegister @relation(fields: [registerId], references: [id], onDelete: Cascade)
+  reference      String       @unique
+  type           String
+  category       String
+  amount         Float
+  balanceAfter   Float
+  paymentMethod  String
+  party          String       @default("")
+  description    String
+  user           String       @default("Admin")
+  createdAt      DateTime     @default(now())
+}
+
+model Charge {
+  id            Int      @id @default(autoincrement())
+  reference     String   @unique
+  category      String
+  label         String
+  amount        Float
+  paymentMethod String   @default("Espèces")
+  date          String
+  notes         String   @default("")
+  createdAt     DateTime @default(now())
+}
+
+model Driver {
+  id            Int      @id @default(autoincrement())
+  code          String   @unique
+  name          String
+  phone         String
+  vehicle       String
+  plateNumber   String
+  zone          String
+  status        String   @default("Disponible")
+  deliveries    Int      @default(0)
+  totalLoaded   Float    @default(0)
+  lat           Float    @default(36.7538)
+  lng           Float    @default(3.0588)
+}
+
+model Warehouse {
+  id          Int     @id @default(autoincrement())
+  code        String  @unique
+  name        String
+  address     String
+  wilaya      String
+  manager     String
+  capacity    Int     @default(1000)
+  isPrimary   Boolean @default(false)
+}
+
+model WarehouseTransfer {
+  id            Int      @id @default(autoincrement())
+  reference     String   @unique
+  fromWarehouse String
+  toWarehouse   String
+  articleName   String
+  quantity      Float
+  status        String   @default("Complété")
+  createdAt     DateTime @default(now())
+}
+
+model DeliveryRoute {
+  id          Int      @id @default(autoincrement())
+  reference   String   @unique
+  driverName  String
+  zone        String
+  stopsCount  Int      @default(5)
+  completed   Int      @default(0)
+  totalAmount Float    @default(0)
+  status      String   @default("En cours")
+  date        String
+}
+
+model ServiceItem {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique
+  name        String
+  category    String
+  price       Float
+  durationMin Int      @default(60)
+  tvaRate     Float    @default(19)
+  active      Boolean  @default(true)
+}
+
+model ServiceSchedule {
+  id           Int      @id @default(autoincrement())
+  reference    String   @unique
+  serviceName  String
+  customerName String
+  technician   String
+  date         String
+  time         String
+  status       String   @default("Planifié")
+  amount       Float    @default(0)
+}
+
+model ProductionRecipe {
+  id               Int               @id @default(autoincrement())
+  code             String            @unique
+  name             String
+  outputProduct    String
+  outputQuantity   Float             @default(1)
+  rawMaterialsJson String
+  laborCost        Float             @default(0)
+  estimatedCost    Float             @default(0)
+  orders           ProductionOrder[]
+}
+
+model ProductionOrder {
+  id          Int              @id @default(autoincrement())
+  reference   String           @unique
+  recipeId    Int
+  recipe      ProductionRecipe @relation(fields: [recipeId], references: [id])
+  productName String
+  quantity    Float
+  totalCost   Float
+  status      String           @default("En cours")
+  operator    String           @default("Équipe Atelier A")
+  startedAt   DateTime         @default(now())
+  completedAt DateTime?
+}
+
+model ProductionLoss {
+  id          Int      @id @default(autoincrement())
+  reference   String   @unique
+  orderRef    String
+  material    String
+  quantity    Float
+  unitCost    Float
+  totalLoss   Float
+  reason      String
+  createdAt   DateTime @default(now())
+}
+
+model ProductReturn {
+  id           Int      @id @default(autoincrement())
+  reference    String   @unique
+  partyType    String   @default("Client")
+  partyName    String
+  articleName  String
+  quantity     Float
+  amount       Float
+  reason       String
+  status       String   @default("Validé")
+  createdAt    DateTime @default(now())
+}
